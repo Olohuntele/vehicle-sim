@@ -31,10 +31,10 @@ struct Waypoint {
  */
 struct PurePursuitConfig {
     double wheelbase = 2.5;             // Vehicle wheelbase (meters)
-    double lookahead_distance = 3.0;    // Lookahead distance L_d (meters)
+    double lookahead_distance = 8.0;    // Lookahead distance L_d (meters)
     double max_steering_angle = 0.523599; // Maximum steering angle delta_max (~30 degrees in radians)
     double arrival_tolerance = 1.5;     // Distance tolerance to declare final waypoint arrival (meters)
-    double min_lookahead_distance = 1.0;// Minimum lookahead distance
+    double min_lookahead_distance = 3.0;// Minimum lookahead distance
 };
 
 /**
@@ -49,6 +49,11 @@ struct SteeringOutput {
     bool route_completed = false;       // True if final waypoint has been reached within arrival tolerance
     size_t target_waypoint_index = 0;   // Current target waypoint index in route
     double cross_track_error = 0.0;     // Current cross-track error to nearest path segment (meters)
+    size_t dbg_nearest_seg = 0;
+    double dbg_target_x = 0.0;
+    double dbg_target_z = 0.0;
+    double dbg_x_veh = 0.0;
+    double dbg_z_veh = 0.0;
 };
 
 /**
@@ -91,6 +96,7 @@ public:
 private:
     PurePursuitConfig config_;
     size_t current_target_index_ = 0;
+    size_t last_nearest_seg_ = 0;
 
     bool validateInputs(const Pose2D& pose, const std::vector<Waypoint>& waypoints) const;
     double computeCrossTrackError(const Pose2D& pose, const std::vector<Waypoint>& waypoints, size_t& nearest_seg_idx) const;

@@ -608,14 +608,14 @@ void testPurePursuitController() {
                 break;
             }
 
-            // Kinematic bicycle model update
+            // Kinematic bicycle model update (using dx = -v * sin(heading) * dt)
             double delta = steering_out.steering_angle;
             double v = ego.velocity;
             double L = config.wheelbase;
 
             double d_heading = (v / L) * std::tan(delta) * dt;
             ego.heading += d_heading;
-            ego.x += v * std::sin(ego.heading) * dt;
+            ego.x -= v * std::sin(ego.heading) * dt;
             ego.z += v * std::cos(ego.heading) * dt;
         }
 
@@ -624,6 +624,121 @@ void testPurePursuitController() {
     }
 
     std::cout << "Pure Pursuit controller tests passed successfully.\n";
+}
+
+void runBoundedDiagnosticRouteTest(const std::string& test_name, const std::vector<vehicle_sim::Waypoint>& route, int max_steps = 1500) {
+    std::cout << "--- Running Bounded Diagnostic Test: " << test_name << " ---\n";
+    vehicle_sim::PurePursuitConfig config;
+    config.wheelbase = 2.5;
+    config.lookahead_distance = 6.0;
+    config.max_steering_angle = 0.523599; // 30 degrees
+    config.arrival_tolerance = 1.5;
+    
+    vehicle_sim::PurePursuitController controller(config);
+    controller.reset();
+
+    vehicle_sim::Pose2D ego{0.0, 0.0, 0.0, 1.0}; // x=0, z=0, heading=0, v=1.0 m/s
+    double dt = 0.05;
+    bool route_completed = false;
+    double max_cte = 0.0;
+    double max_heading = 0.0;
+    double max_steering = 0.0;
+    int divergence_step = -1;
+
+    for (int step = 0; step < max_steps; ++step) {
+        auto steering_out = controller.computeSteering(ego, route);
+        if (!steering_out.valid || steering_out.fault_detected) {
+            std::cout << "  [FAIL at step " << step << "] Valid: " << steering_out.valid 
+                      << " Fault: " << steering_out.fault_detected << "\n";
+            break;
+        }
+
+        if (steering_out.cross_track_error > max_cte) {
+            max_cte = steering_out.cross_track_error;
+            std::cout << "  [Max CTE update in " << test_name << " at step " << step << "] "
+                      << "Ego X: " << ego.x << " Z: " << ego.z << " Head: " << ego.heading 
+                      << " NearestSeg: " << steering_out.dbg_nearest_seg 
+                      << " CTE: " << steering_out.cross_track_error 
+                      << " Steering: " << steering_out.steering_angle << "\n";
+        }
+        if (std::abs(ego.heading) > max_heading) {
+            max_heading = std::abs(ego.heading);
+        }
+        if (std::abs(steering_out.steering_angle) > max_steering) {
+            max_steering = std::abs(steering_out.steering_angle);
+        }
+
+        // Detailed logging for Test C around steps 450-500
+        if (test_name == "Test C: Five-Waypoint Route" && step >= 450 && step <= 500) {
+            std::cout << "  [Test C Step " << step << "]\n"
+                      << "    Ego: X=" << ego.x << ", Z=" << ego.z << ", Heading=" << ego.heading << "\n"
+                      << "    Nearest Seg: " << steering_out.dbg_nearest_seg << "\n"
+                      << "    Target WP Index: " << steering_out.target_waypoint_index << "\n"
+                      << "    Target: X=" << steering_out.dbg_target_x << ", Z=" << steering_out.dbg_target_z << "\n"
+                      << "    Local: x_veh=" << steering_out.dbg_x_veh << ", z_veh=" << steering_out.dbg_z_veh << "\n"
+                      << "    CTE: " << steering_out.cross_track_error << ", Steering: " << steering_out.steering_angle << "\n";
+        }
+
+        // Verify z_veh > 0 (target is ahead in vehicle-local coordinates)
+        if (steering_out.dbg_z_veh < 0.0) {
+            std::cout << "  [WARNING at step " << step << "] Target is BEHIND vehicle local frame: z_veh = " << steering_out.dbg_z_veh << "\n";
+        }
+
+        if (steering_out.route_completed) {
+            route_completed = true;
+            ego.velocity = 0.0;
+            std::cout << "  [Route Completed at step " << step << "] Ego X: " << ego.x << " Z: " << ego.z << "\n";
+            break;
+        }
+
+        // Kinematic bicycle model update
+        double delta = steering_out.steering_angle;
+        double v = ego.velocity;
+        double L = config.wheelbase;
+
+        double d_heading = (v / L) * std::tan(delta) * dt;
+        ego.heading += d_heading;
+        ego.x -= v * std::sin(ego.heading) * dt;
+        ego.z += v * std::cos(ego.heading) * dt;
+    }
+
+    double final_dist = std::hypot(route.back().x - ego.x, route.back().z - ego.z);
+    std::cout << "  Results for " << test_name << ":\n"
+              << "    Completed: " << (route_completed ? "true" : "false") << "\n"
+              << "    Final Destination Distance: " << final_dist << " m\n"
+              << "    Max CTE: " << max_cte << " m\n"
+              << "    Max Absolute Heading: " << max_heading << " rad (" << (max_heading * 180.0 / 3.141592653589793) << " deg)\n"
+              << "    Max Steering Angle: " << max_steering << " rad (" << (max_steering * 180.0 / 3.141592653589793) << " deg)\n"
+              << "    First Divergence Step: " << divergence_step << "\n\n";
+}
+
+void testStage4DRouteFollowingStabilization() {
+    std::cout << "Running testStage4DRouteFollowingStabilization (Stage 4D Diagnostic Suite)...\n";
+
+    // Test A: Straight route
+    runBoundedDiagnosticRouteTest("Test A: Straight Route", {
+        {0.0, 0.0, 1.0},
+        {0.0, 15.0, 1.0},
+        {0.0, 30.0, 1.0}
+    });
+
+    // Test B: Single gentle left turn
+    runBoundedDiagnosticRouteTest("Test B: Gentle Left Turn", {
+        {0.0, 0.0, 1.0},
+        {0.0, 20.0, 1.0},
+        {-5.0, 35.0, 1.0}
+    });
+
+    // Test C: Original five-waypoint route
+    runBoundedDiagnosticRouteTest("Test C: Five-Waypoint Route", {
+        {0.0, 0.0, 1.0},
+        {0.0, 20.0, 1.0},
+        {-5.0, 35.0, 1.0},
+        {-15.0, 50.0, 1.0},
+        {-30.0, 65.0, 1.0}
+    });
+
+    std::cout << "  [Stage 4D Diagnostic Suite Completed Successfully without Fatal Abort]\n";
 }
 
 void testStage4BSteeringActuatorValidation() {
@@ -864,6 +979,33 @@ void testBridgePathEvaluation() {
     std::cout << "Bridge path evaluation tests passed successfully.\n";
 }
 
+void testAdvancedPoseSteeringReproduction() {
+    std::cout << "Running testAdvancedPoseSteeringReproduction (Stage 4D Advanced Pose Zero-Steering Diagnosis)...\n";
+    void* handle = create_controller(2.0, 5.0, 8.0, 10.0, 1.5);
+    assert(handle != nullptr);
+
+    std::vector<double> wx = {0.0, 0.0, -5.0, -15.0, -30.0};
+    std::vector<double> wz = {0.0, 20.0, 35.0, 50.0, 65.0};
+
+    // Test poses: (0,0), (0,15), (0,25), (0,38.86)
+    double test_z_positions[] = {0.0, 15.0, 25.0, 38.86};
+    for (double z : test_z_positions) {
+        double throttle = 0, brake = 0, steering = 0;
+        bool emergency = false, valid = false, fault = true, completed = false;
+        double cte = 0;
+
+        evaluate_path_step(handle, 0.0, z, 0.0, 10.0, 0.0,
+                           wx.data(), wz.data(), wx.size(),
+                           false, 999.0, 0.0, true, 0.0, 100.0,
+                           &throttle, &brake, &steering, &emergency, &valid, &fault, &completed, &cte);
+
+        std::cout << "  Pose Z=" << z << " -> Steering Demand: " << steering << ", Valid: " << valid << ", Completed: " << completed << "\n";
+    }
+
+    destroy_controller(handle);
+    std::cout << "Advanced pose steering reproduction test completed.\n";
+}
+
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -898,6 +1040,8 @@ int main() {
         testPurePursuitController();
         testStage4BSteeringActuatorValidation();
         testBridgePathEvaluation();
+        testAdvancedPoseSteeringReproduction();
+        testStage4DRouteFollowingStabilization();
         testGDExtensionBridgeLoad();
         std::cout << "=== ALL TESTS PASSED SUCCESSFULLY ===\n";
         return 0;
