@@ -2,9 +2,10 @@
 
 Base URL: `http://localhost:3000`
 
-Easy Drive is a proposed four-wheeled electric campus shuttle for ADUSTECH, Wudil. The backend is a native Node.js prototype with REST endpoints for passenger booking, station management, marshal overrides, and dispatch polling. It is not connected to the vehicle control core. The ESP32 prototype's three-seat-sensor interlock is a legacy design from the earlier tricycle idea. The shuttle's boarding-detection method is undecided. One passenger per trip in the Godot demo is a simulation simplification only; real shuttle capacity is undecided.
+Easy Drive is a proposed four-wheeled electric campus shuttle for ADUSTECH, Wudil. The backend is a native Node.js prototype with REST endpoints for passenger booking, station management, marshal overrides, and dispatch polling. It is not connected to the vehicle control core. The ESP32 prototype's legacy seat-sensor interlock is not a shuttle specification. The shuttle's boarding-detection method is undecided. One passenger per trip in the Godot demo is a simulation simplification only; real shuttle capacity is undecided.
 
 The request and response examples below show only fields relevant to booking and dispatch; the prototype can return additional fields that are outside the shuttle specification.
+Trip capacity is configurable when creating a `TransitService` instance and defaults to one. The backend rejects bookings while the vehicle is `TRIP_IN_PROGRESS`. A caller may provide a `fare`; if omitted, the ledger records `null`. For example, an operator-configured request may include `"fare": <amount set by the operator>`; the placeholder is not literal JSON.
 
 ## Summary of Endpoints
 
@@ -59,8 +60,8 @@ Add a booking from an origin station to a destination station in the backend pro
   {
     "success": true,
     "etaMinutes": 2,
-    "slotsRemaining": 2,
-    "dispatchTriggered": false
+    "slotsRemaining": 0,
+    "dispatchTriggered": true
   }
   ```
 - **Example cURL:**

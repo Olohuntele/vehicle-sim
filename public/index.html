@@ -19,11 +19,11 @@
 <body>
     <div class="container">
         <h1>Easy Drive Transit</h1>
-        <p style="text-align: center; color: #666;">ADUSTW Wudil Campus Transport Fleet</p>
+        <p style="text-align: center; color: #666;">ADUSTECH Wudil Campus Transport Fleet</p>
         
         <div class="form-group">
             <label for="passengerId">Student ID / Passenger Name:</label>
-            <input type="text" id="passengerId" placeholder="e.g. ADUSTW/2023/1234" value="STUDENT_01">
+            <input type="text" id="passengerId" placeholder="e.g. ADUSTECH/2023/1234" value="STUDENT_01">
         </div>
 
         <div class="form-group">
@@ -39,8 +39,8 @@
         <div class="form-group">
             <label for="paymentType">Payment Type:</label>
             <select id="paymentType">
-                <option value="DIGITAL">Digital QR Payment (Paystack/Flutterwave Split)</option>
-                <option value="CASH_PROXY">Marshal Cash Proxy (Float Collection)</option>
+                <option value="DIGITAL">Online payment (planned, not connected)</option>
+                <option value="CASH_PROXY">Marshal cash proxy</option>
             </select>
         </div>
 
@@ -72,7 +72,7 @@
             const res = await fetch('/api/book', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ passengerId, origin, destination, paymentType, fare: 150 })
+                body: JSON.stringify({ passengerId, origin, destination, paymentType })
             });
 
             const data = await res.json();

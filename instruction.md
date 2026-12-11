@@ -5,7 +5,7 @@
 
 ## 2. Core Architecture & Constraints
 - **Simulation (`vehicle-sim`):** C++20/Raylib/CMake. Keep physical dynamics models (friction limits, aerodynamic drag, TTC) decoupled from rendering.
-- **Firmware (`firmware/`):** ESP32 prototype using MCP2515 CAN for motor commands and battery telemetry. Its three-seat-sensor interlock is a legacy design from the earlier tricycle idea, not a shuttle requirement.
+- **Firmware (`firmware/`):** ESP32 prototype using MCP2515 CAN for motor commands and battery telemetry. Its legacy seat-sensor interlock is not a shuttle requirement.
 - **Backend (`backend/`):** Native Node.js REST API prototype for campus stations, QR booking queues, and vehicle state.
 - **Integration:** The booking backend-to-control-core link is planned and not implemented. ESP32 firmware is intended to run on the vehicle.
 - **Operational Logic:**
