@@ -2,7 +2,9 @@
 
 Easy Drive is a proposed four-wheeled electric campus shuttle for ADUSTECH, Wudil. To give fellow engineers an instant visual demonstration of the C++ Raylib physics simulation (`sim.exe`), you can capture a short GIF or MP4 video highlighting the autonomous driving features, AEB telemetry HUD, and interactive mouse controls.
 
-The Godot service demo models one passenger per trip as a simulation simplification only; real shuttle capacity is undecided. The shuttle's boarding-detection method is also undecided. The legacy three-seat-sensor interlock in the ESP32 prototype comes from the earlier tricycle idea and is not the shuttle boarding design.
+The Godot service demo models one passenger per trip as a simulation simplification only; real shuttle capacity is undecided. The shuttle's boarding-detection method is also undecided. The legacy seat-sensor interlock in the ESP32 prototype is not the shuttle boarding design.
+
+The booking backend accepts an operator-configured `tripCapacity` and defaults to one passenger per trip. It records a fare only when the caller provides one; absent fares are recorded as `null`. No payment gateway or revenue split is connected.
 
 ## What to Showcase in the Simulation Demo
 

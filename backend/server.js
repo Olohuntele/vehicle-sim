@@ -66,7 +66,7 @@ const requestListener = (req, res) => {
         return parseBody(data => {
             const { passengerId, origin, destination, paymentType, marshalId, fare } = data;
             if (!passengerId || !origin || !destination) {
-                return res.status(400).json({ success: false, message: "Missing passengerId, origin, or destination." });
+                return sendJson(400, { success: false, message: "Missing passengerId, origin, or destination." });
             }
 
             const result = transit.bookSeat(
@@ -75,7 +75,7 @@ const requestListener = (req, res) => {
                 parseInt(destination), 
                 paymentType || 'DIGITAL', 
                 marshalId || null, 
-                fare ? parseFloat(fare) : undefined
+                fare === undefined || fare === null || fare === '' ? undefined : parseFloat(fare)
             );
 
             if (result.success && result.dispatchTriggered) {

@@ -11,7 +11,7 @@
    - The booking backend is not connected to the C++ control core or a physical vehicle.
 4. **ESP32 firmware (`firmware/`)**:
    - Prototype CAN and battery telemetry code is present.
-   - Its three-seat-sensor interlock is a legacy design from the earlier tricycle idea. The shuttle's boarding-detection method is undecided.
+   - Its legacy seat-sensor interlock is not a shuttle specification. The shuttle's boarding-detection method is undecided.
 
 ## Next Development Phase
 - **Shuttle integration and validation**

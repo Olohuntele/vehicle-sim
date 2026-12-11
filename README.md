@@ -51,7 +51,7 @@ flowchart LR
 - Obstacles and vehicle position in the simulations are known data, not sensed.
 - The booking page is a web form. QR codes are not generated yet, and no payment gateway is connected.
 - One passenger per trip in the Godot demo is a simulation simplification only; real shuttle capacity is undecided.
-- The ESP32 firmware's three-seat-sensor interlock is a legacy design from the earlier tricycle idea. The shuttle's boarding-detection method is undecided.
+- The ESP32 firmware's legacy seat-sensor interlock is not a shuttle specification. The shuttle's boarding-detection method is undecided.
 - The booking backend is not yet connected to the Godot demo or the C++ control core.
 
 ## Build and run
@@ -83,7 +83,7 @@ Open `http://localhost:3000` for the booking page and `http://localhost:3000/mar
 
 ## Roadmap
 
-1. Align the prototype booking flow with the shuttle requirements.
+1. Finish the booking flow in the backend, with trip capacity configurable.
 2. Connect booking to the control core and the service simulation.
 3. Build the miniature ESP32 robot (separate repository).
 4. Safety validation and sensing before any full-size vehicle.
