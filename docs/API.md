@@ -1,28 +1,26 @@
-# Easy Drive Cloud API Reference
+# Easy Drive Booking Backend API Reference
 
 Base URL: `http://localhost:3000`
 
-The Easy Drive backend is built with native Node.js, providing zero-dependency REST endpoints for passenger booking, station management, transport marshal overrides, and financial split ledgers.
+Easy Drive is a proposed four-wheeled electric campus shuttle for ADUSTECH, Wudil. The backend is a native Node.js prototype with REST endpoints for passenger booking, station management, marshal overrides, and dispatch polling. It is not connected to the vehicle control core. The ESP32 prototype's three-seat-sensor interlock is a legacy design from the earlier tricycle idea. The shuttle's boarding-detection method is undecided. One passenger per trip in the Godot demo is a simulation simplification only; real shuttle capacity is undecided.
 
----
+The request and response examples below show only fields relevant to booking and dispatch; the prototype can return additional fields that are outside the shuttle specification.
 
 ## Summary of Endpoints
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/stations` | Retrieve list of all 52 campus stations. |
-| `POST` | `/api/book` | Book a seat via Anywhere QR code (Stations #1–#52). |
-| `POST` | `/api/marshal/override` | Execute transport marshal manual override (`DISPATCH` / `RECALL`). |
-| `GET` | `/api/financial/ledger` | Retrieve revenue split ledger (75% university / 25% developer). |
-| `GET` | `/api/queue/status` | Get active passenger queue and vehicle state machine status. |
-| `GET` | `/api/vehicle/dispatch-status` | Polling endpoint for active trip dispatches. |
-
----
+| `GET` | `/api/stations` | Retrieve the prototype station list. |
+| `POST` | `/api/book` | Add a booking to the prototype queue using origin and destination station IDs. |
+| `POST` | `/api/marshal/override` | Execute a marshal override (`DISPATCH` / `RECALL`). |
+| `GET` | `/api/queue/status` | Get prototype queue and vehicle state. |
+| `GET` | `/api/vehicle/dispatch-status` | Poll for a pending prototype trip dispatch. |
 
 ## Endpoint Details
 
 ### 1. Get Stations
-Retrieve all 52 mapped campus stations with coordinates and station names.
+
+Retrieve the prototype station list. Each entry currently contains an ID and a generated station name.
 
 - **URL:** `/api/stations`
 - **Method:** `GET`
@@ -31,8 +29,8 @@ Retrieve all 52 mapped campus stations with coordinates and station names.
   {
     "success": true,
     "stations": [
-      { "id": 1, "name": "Main Gate Station", "lat": 11.9845, "lon": 8.5342 },
-      { "id": 2, "name": "Faculty of Engineering", "lat": 11.9852, "lon": 8.5358 }
+      { "id": 1, "name": "Campus Station #1" },
+      { "id": 2, "name": "Campus Station #2" }
     ]
   }
   ```
@@ -41,10 +39,9 @@ Retrieve all 52 mapped campus stations with coordinates and station names.
   curl -X GET http://localhost:3000/api/stations
   ```
 
----
+### 2. Create a Booking
 
-### 2. Book Seat (Anywhere QR Booking)
-Book a transport slot from origin to destination station. Automatically calculates distance-based fares, queue priority, and revenue splits.
+Add a booking from an origin station to a destination station in the backend prototype queue.
 
 - **URL:** `/api/book`
 - **Method:** `POST`
@@ -54,36 +51,28 @@ Book a transport slot from origin to destination station. Automatically calculat
   {
     "passengerId": "STUDENT-1042",
     "origin": 1,
-    "destination": 15,
-    "paymentType": "DIGITAL",
-    "fare": 200.00
+    "destination": 15
   }
   ```
-- **Response:**
+- **Response excerpt:**
   ```json
   {
     "success": true,
-    "message": "Booking confirmed and added to queue.",
-    "etaMinutes": 6,
-    "dispatchTriggered": false,
-    "financialSplit": {
-      "totalFare": 200.00,
-      "universityShare": 150.00,
-      "developerShare": 50.00
-    }
+    "etaMinutes": 2,
+    "slotsRemaining": 2,
+    "dispatchTriggered": false
   }
   ```
 - **Example cURL:**
   ```bash
   curl -X POST http://localhost:3000/api/book \
-    -H "Content-Type: application/json \
-    -d '{"passengerId": "STUDENT-1042", "origin": 1, "destination": 15, "paymentType": "DIGITAL", "fare": 200}'
+    -H "Content-Type: application/json" \
+    -d '{"passengerId": "STUDENT-1042", "origin": 1, "destination": 15}'
   ```
 
----
-
 ### 3. Marshal Override
-Allows authorized transport marshals to manually override vehicle state machine timeouts (e.g. force dispatch or recall).
+
+Allows a marshal to request a prototype dispatch or recall action.
 
 - **URL:** `/api/marshal/override`
 - **Method:** `POST`
@@ -109,34 +98,9 @@ Allows authorized transport marshals to manually override vehicle state machine 
     -d '{"action": "DISPATCH"}'
   ```
 
----
+### 4. Queue Status & Vehicle State
 
-### 4. Financial Ledger Summary
-Retrieves cumulative fare collections and the automated 75/25 revenue split breakdown.
-
-- **URL:** `/api/financial/ledger`
-- **Method:** `GET`
-- **Response:**
-  ```json
-  {
-    "success": true,
-    "ledger": {
-      "totalRevenue": 12500.00,
-      "universityTotal": 9375.00,
-      "developerRetainerTotal": 3125.00,
-      "transactionCount": 62
-    }
-  }
-  ```
-- **Example cURL:**
-  ```bash
-  curl -X GET http://localhost:3000/api/financial/ledger
-  ```
-
----
-
-### 5. Queue Status & Vehicle State
-Returns the current queue depth, vehicle state (`WAITING_AT_STATION` or `TRIP_IN_PROGRESS`), and active passenger manifest.
+Returns prototype queue counts, vehicle state (`WAITING_AT_STATION` or `TRIP_IN_PROGRESS`), and active trip count.
 
 - **URL:** `/api/queue/status`
 - **Method:** `GET`
@@ -146,8 +110,9 @@ Returns the current queue depth, vehicle state (`WAITING_AT_STATION` or `TRIP_IN
     "success": true,
     "status": {
       "vehicleState": "WAITING_AT_STATION",
-      "queueLength": 4,
-      "passengersOnboard": 3
+      "passengersInQueue": 0,
+      "slotsRemaining": 3,
+      "activeTripsCount": 0
     }
   }
   ```
@@ -156,22 +121,23 @@ Returns the current queue depth, vehicle state (`WAITING_AT_STATION` or `TRIP_IN
   curl -X GET http://localhost:3000/api/queue/status
   ```
 
----
+### 5. Vehicle Dispatch Polling
 
-### 6. Vehicle Dispatch Polling
-Used by the simulation or IoT fleet controller to check for pending dispatch orders.
+Used by a client to check for a pending dispatch in the backend prototype.
 
 - **URL:** `/api/vehicle/dispatch-status`
 - **Method:** `GET`
-- **Response:**
+- **Response excerpt:**
   ```json
   {
     "success": true,
     "dispatched": true,
     "trip": {
-      "origin": 1,
-      "destination": 15,
-      "passengerIds": ["STUDENT-1001", "STUDENT-1002", "STUDENT-1003"]
+      "tripId": "TRIP-...",
+      "passengers": [
+        { "passengerId": "STUDENT-1042", "origin": 1, "destination": 15 }
+      ],
+      "status": "TRIP_IN_PROGRESS"
     }
   }
   ```

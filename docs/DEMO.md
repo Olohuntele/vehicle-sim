@@ -1,14 +1,14 @@
 # Easy Drive: Simulation Demo & Capture Guide
 
-To give fellow engineers an instant visual demonstration of the C++ Raylib physics simulation (`sim.exe`), you can capture a short GIF or MP4 video highlighting the autonomous driving features, AEB telemetry HUD, and interactive mouse controls.
+Easy Drive is a proposed four-wheeled electric campus shuttle for ADUSTECH, Wudil. To give fellow engineers an instant visual demonstration of the C++ Raylib physics simulation (`sim.exe`), you can capture a short GIF or MP4 video highlighting the autonomous driving features, AEB telemetry HUD, and interactive mouse controls.
 
----
+The Godot service demo models one passenger per trip as a simulation simplification only; real shuttle capacity is undecided. The shuttle's boarding-detection method is also undecided. The legacy three-seat-sensor interlock in the ESP32 prototype comes from the earlier tricycle idea and is not the shuttle boarding design.
 
-## 🎮 What to Showcase in the Simulation Demo
+## What to Showcase in the Simulation Demo
 
 When recording or demonstrating `sim.exe`, highlight the following real-time telemetry features:
 
-1. **Autonomous Emergency Braking (AEB) & TTC:** 
+1. **Autonomous Emergency Braking (AEB) & TTC:**
    - Observe how the simulation tracks moving target vehicles and computes real-time Time-to-Collision (TTC).
    - Show the dynamic braking telemetry HUD lighting up as collision thresholds are approached.
 2. **Adaptive Cruise Control (ACC):**
@@ -16,9 +16,7 @@ When recording or demonstrating `sim.exe`, highlight the following real-time tel
 3. **Interactive Mouse Controls:**
    - Click and drag or position target obstacles dynamically in real-time to test the physics engine's response and collision avoidance algorithms.
 
----
-
-## 📹 Recommended Tools for Capturing GIFs & Videos
+## Recommended Tools for Capturing GIFs & Videos
 
 ### 1. For Windows (Free & Lightweight)
 - **ScreenToGif (Recommended for GIFs):**
@@ -31,14 +29,12 @@ When recording or demonstrating `sim.exe`, highlight the following real-time tel
   1. Capture Window Capture (`sim.exe`).
   2. Record at 60 FPS to capture smooth physics rendering and telemetry overlays.
 
----
-
-## 🌐 Embedding the Demo in README.md
+## Embedding the Demo in README.md
 
 Once you record your GIF (e.g. `simulation_demo.gif`), place it in an `assets/` directory and embed it in your `README.md`:
 
 ```markdown
-## 🎥 Simulation in Action
+## Simulation in Action
 
 ![Easy Drive Simulation Demo](assets/simulation_demo.gif)
 ```
