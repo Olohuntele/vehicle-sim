@@ -1,121 +1,93 @@
-# Easy Drive 🚗⚡
+# Easy Drive: vehicle-sim
 
-> **Autonomous Campus Transport Fleet & B2G Fleet Management System**
-> *Designed for University Environments (Target Deployment: ADUSTW Wudil, Nigeria)*
+Core engineering repository for **Easy Drive**, a proposed autonomous four-wheeled electric campus shuttle for universities in Nigeria. Target first site: Aliko Dangote University of Science and Technology (ADUSTECH), Wudil.
 
-[![C++17](https://img.shields.io/badge/C++-17-blue.svg)](https://en.cppreference.com/w/cpp/17)
-[![Raylib](https://img.shields.io/badge/Raylib-Graphics-red.svg)](https://www.raylib.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-REST%20API-green.svg)](https://nodejs.org/)
-[![ESP32](https://img.shields.io/badge/ESP32-IoT%20%2F%20CAN-orange.svg)](https://www.espressif.com/)
-[![License](https://img.shields.io/badge/License-Proprietary-yellow.svg)](#)
+This repository is the foundation for the real vehicle. It holds the vehicle control core, the booking backend, the web booking page and the ESP32 firmware. Nothing here has run on a physical vehicle yet.
 
----
+## The Easy Drive repositories
 
-## 🎯 Project Overview
+Easy Drive is deliberately split into separate repositories so each part stays small and understandable. They share one design, not one codebase.
 
-**Easy Drive** is a rugged, cost-effective autonomous campus transport fleet engineered specifically for high-utilization university environments in developing regions. Operating on a **Business-to-Government (B2G)** model, the university owns and operates the fleet to provide reliable student transit while generating internal fare revenue.
+| Repository | Role | Status |
+| --- | --- | --- |
+| **vehicle-sim** (this one) | Main structure for the real vehicle: control core, booking backend, firmware | Simulation and prototypes |
+| **easy-drive-godot-demo** | Visual simulation of the full passenger service: booking, pickup, boarding, destination, exit, return to North Gate, obstacle stop and lane change | Implemented in simulation; frozen for now |
+| **easy-drive-mini-prototype** | Planned miniature ESP32 robot on a model campus to test the logic on hardware | Planned; nothing built |
 
-The system integrates a **C++17 physics-based simulation engine**, **ESP32 microcontroller firmware** (CAN bus / seat sensors), and a **Node.js cloud backend** with real-time passenger booking and financial splitting.
+The Godot demo and this repository are not linked at run time. The control ideas are explored in the demo and in this repository's C++ simulation first, then moved to hardware.
 
----
+## The service
 
-## 🏗️ System Architecture
+A passenger books a pickup and a destination station. The shuttle drives to the pickup, waits for boarding, drives to the destination, lets the passenger exit, then returns to its home station for the next booking. Planned booking is by scanning a station QR code that opens a website. The Godot simulation carries one passenger per trip as a simulation simplification only; real shuttle capacity is undecided.
 
 ```mermaid
-graph TD
-    subgraph Passenger & Marshal UIs
-        A1[Passenger QR App <br/> `public/index.html`] -->|REST / SSE| B[Node.js Backend <br/> `backend/server.js`]
-        A2[Marshal Dashboard <br/> `public/marshal.html`] -->|REST / Overrides| B
-    end
-
-    subgraph Cloud & Business Logic
-        B -->|52 Stations & Queue| C[Transit Service <br/> `backend/transit_service.js`]
-        C -->|75/25 Split Ledger| D[(Financial Ledger)]
-    end
-
-    subgraph Simulation & Vehicle Engine
-        E[C++17 Simulation <br/> `src/Vehicle.cpp`] -->|Kinematics, TTC, AEB| F[Raylib Renderer <br/> `sim.exe`]
-        G[CTest Unit Tests <br/> `tests/test_main.cpp`] -->|Validates Physics & Safety| E
-    end
-
-    subgraph On-Vehicle Hardware / IoT
-        H[ESP32 Main Controller <br/> `firmware/esp32_integration/`] -->|MCP2515 CAN Bus 500kbps| I[Motor / BMS Controllers]
-        J[3x Seat Pressure Sensors <br/> `firmware/esp32_seat_sensor/`] -->|Active-Low Interlock| H
+flowchart LR
+    A[Booking page] --> B[Backend]
+    B -->|planned link| C[Control core]
+    C --> D[Four-wheeled electric shuttle]
+    subgraph Vehicle
+        D
+        E[ESP32 firmware]
     end
 ```
 
----
+## What exists today
 
-## ⚙️ Key Technical Highlights
+| Component | Location | Status |
+| --- | --- | --- |
+| Vehicle dynamics: kinematics, weight transfer, friction limits, drag | `src/`, `include/` | Implemented, simulation |
+| Braking on time-to-collision and adaptive cruise control | `include/collision_avoidance.hpp`, `acc_controller.hpp` | Implemented, simulation (obstacles are simulated inputs, not sensor data) |
+| Pure-pursuit path steering and actuator adapter | `src/pure_pursuit.cpp`, `include/actuator_commands.hpp` | Implemented, simulation |
+| C interface and Godot GDExtension bridge | `src/vehicle_bridge.cpp`, `src/gdextension/` | Implemented; used by the small Godot test scene in `godot_sim/` |
+| Raylib visual simulation (`sim.exe`) | `src/main.cpp` | Implemented |
+| Unit tests (CTest, `sim_tests`) | `tests/test_main.cpp` | Implemented |
+| Booking backend (Node.js REST API) and web booking page | `backend/`, `public/` | Prototype, runs locally. Not connected to any simulation or vehicle |
+| ESP32 firmware: CAN motor commands and battery telemetry | `firmware/` | Written, not tested on hardware; includes a legacy seat-sensor interlock |
+| Station QR codes, online payment, physical vehicle | none | Planned |
 
-### 1. Physics & Vehicle Simulation (`vehicle-sim`)
-- **Rigid-Body Kinematics & Weight Transfer:** Realistic longitudinal and lateral load transfer, tire friction ellipse limits, and aerodynamic drag calculations.
-- **Autonomous Safety Systems:** 
-  - **Adaptive Cruise Control (ACC):** Maintains safe headways and dynamic speed matching against leading vehicles.
-  - **Autonomous Emergency Braking (AEB) & TTC:** Real-time Time-To-Collision (TTC) calculations with moving targets and dynamic braking telemetry HUD.
-- **Robust Test Suite:** Comprehensive unit testing via CTest (`sim_tests.exe`) covering kinematics, collision avoidance, and transit state transitions.
+## Known limitations
 
-### 2. Operational State Machine & QR Booking
-- **Anywhere QR Booking (#1 to #52):** Passengers scan station-specific QR codes to broadcast pickup requests, compute dynamic ETAs, and process fares.
-- **Safety Interlock State Machine:**
-  - `WAITING_AT_STATION`: Vehicle propulsion remains locked via CAN bus until all **3 seat pressure sensors** register occupancy (or overridden by a transit marshal).
-  - `TRIP_IN_PROGRESS`: Intermediate seat sensor drops are safely ignored during transit until the destination station is reached.
+- Simulation and software prototypes only. No real vehicle, sensors or hardware tests.
+- Obstacles and vehicle position in the simulations are known data, not sensed.
+- The booking page is a web form. QR codes are not generated yet, and no payment gateway is connected.
+- One passenger per trip in the Godot demo is a simulation simplification only; real shuttle capacity is undecided.
+- The ESP32 firmware's three-seat-sensor interlock is a legacy design from the earlier tricycle idea. The shuttle's boarding-detection method is undecided.
+- The booking backend is not yet connected to the Godot demo or the C++ control core.
 
-### 3. Financial & Revenue Split Model
-- **Automated 25% / 75% Split:** Every transaction automatically allocates **25%** to the developer's technical maintenance retainer and **75%** to the university treasury.
-- **Hybrid Payment Ledger:** Supports digital payment gateway subaccount split payloads alongside cash proxy collections managed by station marshals.
+## Build and run
 
-### 4. IoT Firmware (`firmware/`)
-- **ESP32 & CAN Bus Integration:** High-speed 500kbps CAN communication via MCP2515 for motor controllers and Battery Management Systems (BMS).
-- **Hardware-in-the-Loop (HIL) Safety:** Ensures physical seating verification before allowing remote cloud dispatch commands to engage vehicle propulsion.
+Requirements: CMake 3.20+, a C++20 compiler, Node.js 16+.
 
----
+    cmake -B build
+    cmake --build build --config Release
+    ./build/Release/sim.exe
+    cd build && ctest --output-on-failure
 
-## 📂 Repository Structure
+Booking backend:
 
-```tree
-vehicle-sim/
-├── backend/            # Node.js REST API, transit service, and integration tests
-├── build/              # CMake build output directory & executables
-├── firmware/           # ESP32 C++ firmware (CAN bus, seat sensors, main controller)
-├── include/            # C++ headers (ACC, behavior tree, collision avoidance, Vehicle)
-├── public/             # Frontend UIs (Passenger Booking App & Marshal Dashboard)
-├── src/                # C++ simulation source files (main.cpp, Vehicle.cpp)
-├── tests/              # CTest automated test suite (test_main.cpp)
-└── instruction.md      # Project engineering mandates and deployment specs
-```
+    cd backend
+    node server.js
 
----
+Open `http://localhost:3000` for the booking page and `http://localhost:3000/marshal.html` for the operator dashboard.
 
-## 🚀 Quickstart & Developer Guide
+## Repository layout
 
-### Prerequisites
-- **CMake** (v3.20+) & **C++17 Compiler** (MSVC / GCC / Clang)
-- **Node.js** (v16+) & **npm**
+    backend/    Node.js booking API and tests
+    docs/       API, hardware and demo notes
+    firmware/   ESP32 firmware (CAN bus, sensors, controller)
+    godot_sim/  small Godot test scene using the C++ core
+    include/    C++ headers
+    public/     booking page and operator dashboard
+    src/        C++ simulation, bridge and Godot extension
+    tests/      C++ and Node tests
 
-### 1. Build & Run the C++ Simulation
-```bash
-# Configure and build with CMake
-cmake -B build
-cmake --build build --config Release
+## Roadmap
 
-# Run the simulation
-./build/Release/sim.exe
+1. Align the prototype booking flow with the shuttle requirements.
+2. Connect booking to the control core and the service simulation.
+3. Build the miniature ESP32 robot (separate repository).
+4. Safety validation and sensing before any full-size vehicle.
 
-# Run the automated unit test suite (CTest)
-cd build
-ctest --output-on-failure
-```
+## Licence
 
-### 2. Run the Cloud Backend & Web UIs
-```bash
-cd backend
-npm install
-npm start
-```
-*Access the Passenger Booking App at `http://localhost:3000` and the Marshal Dashboard at `http://localhost:3000/marshal.html`.*
-
----
-
-## 📜 License
-Proprietary & Confidential. Developed for ADUSTW Wudil deployment. All rights reserved.
+Proprietary. All rights reserved.
